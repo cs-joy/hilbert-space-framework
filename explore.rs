@@ -68,3 +68,40 @@ impl InnerProductSpace for Cn {
     }
 }
 
+// example 2.2
+#[derive(Clone, Debug)]
+pub struct L2Seq(pub Vec<f64>);
+
+impl InnerProductSpace for L2Seq {
+    fn inner(&self, other: &Self) -> f64 {
+        self.0.iter().zip(other.0.iter()).map(|(a,b)| a*b).sum()
+    }
+    // For a true l^2 space we'd also need to enforce sum of squares is finite;
+    // // here we assume the Vec is finite so it's trivially in l^2.
+    // In a real implementation we'd want `Vec<f64>` sized lazily / a closure.
+    // 
+}
+
+// example 2.3
+pub struct ContinuousFn {
+    pub f: Box<dyn Fn(f64) -> f64,
+    pub a: f64,
+    pub b: f64,
+}
+
+impl InnerProductSpace for ContinuousFn {
+    fn inner(&self, other: &Self) -> f64 {
+        // Numerical integration (Simpson's rule)
+        let n = 10_000;
+        let h = (self.b - self.a) / n as f64;
+        let mut acc = 0.0;
+        for i in 0..=n {
+            let x = self.a + i as f64 * h;
+            let w = if i ==0 || i == n { 1.0 }
+                    else i % 2 == 0 { 2.0 }
+                    else { 4.0 };
+            acc += w * (self.f)(x) * (other.f)(x);
+        }
+        acc * h / 3.0
+    }
+}
